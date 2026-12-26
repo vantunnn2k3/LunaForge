@@ -1,0 +1,14 @@
+{
+  "project_id": "my-project",
+  "task_id": "docs",
+  "risk": "low",
+  "read_only": false,
+  "requires_codex": false,
+  "capability": "documentation",
+  "acceptance_scope": "source",
+  "reads": ["README.md"],
+  "acceptance": ["Guide matches verified steps and cites current official docs"],
+  "next_validation": ["Review source and reproduce the documented checks"],
+  "requirement_ids": [],
+  "targets": ["docs/setup.md"]
+}
