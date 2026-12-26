@@ -5,7 +5,7 @@
 
 **One download. Five agent skills. An offline Python toolkit for planning, coordination, quota-aware routing and verification.**
 
-[**⬇ Download LunaForge v0.2.1**](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
+[**⬇ Download LunaForge v0.3.0**](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
 
 **Python 3.10+ · Standard library only · No API key required for local use · MIT code / CC BY 4.0 docs**
 
@@ -32,9 +32,9 @@ LunaForge gives your assistant a practical workflow and local tools to address t
 
 Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaForge/releases/latest). Compare the checksum before extracting into a temporary review folder.
 
-- Windows PowerShell: `Get-FileHash .\LunaForge_v0.2.1.zip -Algorithm SHA256`
-- macOS: `shasum -a 256 LunaForge_v0.2.1.zip`
-- Linux: `sha256sum LunaForge_v0.2.1.zip`
+- Windows PowerShell: `Get-FileHash .\LunaForge_v0.3.0.zip -Algorithm SHA256`
+- macOS: `shasum -a 256 LunaForge_v0.3.0.zip`
+- Linux: `sha256sum LunaForge_v0.3.0.zip`
 
 Stop if the digest differs. A checksum checks integrity, not the safety of all code.
 
@@ -99,7 +99,7 @@ Four specialist skills: [user demand](lunaforge/references/skills/luna-user-dema
 
 ## Proof and limitations
 
-**325/325 local synthetic tests passed** and all 35 manifest entries verified for v0.2.1. The release includes a reproducible regression suite and a deterministic demo. Check [release notes](RELEASE_NOTES.md) and run the suite yourself. Local tests aren't proof of live model dispatch, token savings, or production readiness.
+**541/541 local synthetic tests passed** and all 52 manifest entries verified for v0.3.0. The release includes a reproducible regression suite and a deterministic demo. Check [release notes](RELEASE_NOTES.md) and run the suite yourself. Local tests aren't proof of live model dispatch, token savings, or production readiness.
 
 No hosted daemon, credential store, live API dispatch, distributed locks, automatic external installation, guaranteed token savings or special model access. Unknown permissions or quota stay on HOLD. Do not bypass platform limits or mandatory confirmations.
 

@@ -83,6 +83,29 @@ def contract_digest(p, project_id, item):
                                      ensure_ascii=True,allow_nan=False).encode()).hexdigest()
 
 
+def quality_binding(p, project_id, item, requirements, source_sha, artifact_sha256):
+    """Bind a reviewed receipt to exact scoped requirements, source and artifact.
+    Caller supplies independently verified artifact digest; this does not prove
+    that a test was run, the actor was authenticated, or remote writes are safe.
+    Changed dependency history revokes old acceptance, even if value is restored.
+    Unrelated requirements do not invalidate the receipt.
+    """
+    packet_valid(p,project_id,item)
+    work_gate.validate_record(requirements)
+    need(requirements.get("project_id")==project_id,"requirement scope mismatch")
+    rs=requirements["requirements"]
+    ids=p["requirement_ids"]
+    need(all(rid in rs for rid in ids),"unknown requirement binding")
+    need(type(source_sha) is str and re.fullmatch(r"[0-9a-f]{40}",source_sha)
+         and type(artifact_sha256) is str and re.fullmatch(r"[0-9a-f]{64}",artifact_sha256),
+         "unverified source or artifact digest")
+    subset={k:rs[k] for k in sorted(ids)}
+    req_digest=hashlib.sha256(json.dumps({"project_id":project_id,"requirements":subset},
+        sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode()).hexdigest()
+    return {"contract_sha256":contract_digest(p,project_id,item),
+            "requirements_sha256":req_digest,"source_sha":source_sha,"artifact_sha256":artifact_sha256}
+
+
 def schedule(board, requirements, packets, *, project_id, max_workers, reviewed_contracts):
     """Candidate selection only: atomic claim remains tasks.claim/remote CAS."""
     tasks.validate_board(board)
@@ -141,7 +164,7 @@ def schedule(board, requirements, packets, *, project_id, max_workers, reviewed_
 
 
 def write_gate(board,registry,requirements,packet,*, project_id,scope_verified,write_authorized,
-               expected_source,observed_source,owner,session,ticket,expected_rev,quality,reviewed_contract,drive=None):
+               expected_source,observed_source,owner,session,ticket,expected_rev,quality,reviewed_contract,drive=None,expected_artifact_sha256=None):
     """No write. Requires trusted current caller observations and existing scope guards."""
     def hold(why):return {"decision":"HOLD","reason":why}
     try:
@@ -161,6 +184,9 @@ def write_gate(board,registry,requirements,packet,*, project_id,scope_verified,w
             return hold("requirement")
         tasks.authorize_write(board,k,owner,session,ticket,targets,expected_rev)
         need(type(quality) is dict and type(quality.get("checks")) is list,"quality evidence absent")
+        binding=quality_binding(packet,project_id,board["items"][k],requirements,expected_source,expected_artifact_sha256)
+        need(type(quality.get("binding")) is dict and quality["binding"]==binding,
+             "stale or unbound quality evidence")
         seen=set()
         for c in quality["checks"]:
             need(type(c) is dict and c.get("criterion") in packet["acceptance"] and c["criterion"] not in seen
@@ -182,7 +208,8 @@ def write_gate(board,registry,requirements,packet,*, project_id,scope_verified,w
             need(targets==[logical],"one exact Drive category per storage gate; split other writes")
             # Do not allow caller to inject project_id or registry through kwargs.
             need(set(drive)<= {"category","filename","sha256","size","folder_meta","matches","complete",
-                              "outcome_unknown","root_meta","projects_meta","workspace_meta"},"unexpected Drive packet field")
+                              "outcome_unknown","root_meta","projects_meta","workspace_meta","expected_mime_type"},"unexpected Drive packet field")
+            need(drive.get("sha256")==expected_artifact_sha256,"artifact upload hash mismatch")
             s=storage.plan_upload(registry,project_id,write_authorized=True,**drive)
             if s.get("action") not in ("create","reuse"):return hold("storage_hold")
             return {"decision":"PLAN_ONLY","reason":"scoped_storage_plan","storage":s}
@@ -233,8 +260,8 @@ def route_worker(packet,providers,*,project_id,now):
             try:
                 q=w.get("weekly_remaining_percent");seen_at=timestamp(w.get("weekly_observed_at"))
                 reset=timestamp(w.get("weekly_reset_at"))
-                if not number(q) or not 15<q<=100 or not seen_at<=at<reset or at-seen_at>dt.timedelta(hours=1):
-                    why="codex_reserve_or_stale"
+                if not number(q) or not 0<q<=100 or not seen_at<=at<reset or at-seen_at>dt.timedelta(hours=1):
+                    why="codex_quota_exhausted_or_stale"
             except OpsError:why="codex_quota_unknown"
         if why is not None:held[wid]=why;continue
         # Performance fields are observations only. Unknown outranking is not inferred.

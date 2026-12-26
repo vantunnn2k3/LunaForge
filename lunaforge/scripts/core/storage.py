@@ -132,9 +132,21 @@ def private(meta):
 def exact_parent(meta,folder_id):
     return isinstance(meta,dict) and meta.get("parent_ids")==[folder_id]
 
+def active_file_metadata(meta):
+    """Never infer non-trashed status from missing or wrong-type metadata."""
+    return type(meta) is dict and meta.get("trashed") is False
+
+
+def binary_mime(value):
+    # This gate relies on byte checksum and size, not native Docs/shortcuts.
+    return (type(value) is str and len(value)<=128 and
+            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*",value) is not None and
+            not value.lower().startswith("application/vnd.google-apps."))
+
+
 def folder_identity(meta,folder_id):
     return (private(meta) and meta.get("id")==folder_id and meta.get("mime_type")==FOLDER
-            and meta.get("trashed") is not True)
+            and active_file_metadata(meta))
 
 def verified_folder(r,meta):
     if not folder_identity(meta,r["folder_id"]):
@@ -162,11 +174,12 @@ def _row_name(meta):
     return title
 
 def verify_uploaded(registry,project_id,category,filename,sha256,size,metadata,*,
-                    folder_meta=None,root_meta=None,projects_meta=None,workspace_meta=None):
+                    folder_meta=None,root_meta=None,projects_meta=None,workspace_meta=None,expected_mime_type=None):
     r=route(registry,project_id,category)
     file_name(filename);digest(sha256);size=size_int(size)
     if "workspace_folder_id" in r and not verify_route(registry,project_id,category,folder_meta,
                 root_meta=root_meta,projects_meta=projects_meta,workspace_meta=workspace_meta):return False
+    if not binary_mime(expected_mime_type):return False
     try:
         identifier(metadata.get("id"),"file ID")
         bound={v["root_folder_id"] for v in registry["projects"].values()}
@@ -179,14 +192,14 @@ def verify_uploaded(registry,project_id,category,filename,sha256,size,metadata,*
             bound.update(v for k,v in shared.items() if k.endswith("_folder_id") or k=="legacy_project_reference_parent_id" if isinstance(v,str))
         return (metadata["id"] not in bound and
                 private(metadata) and exact_parent(metadata,r["folder_id"]) and
-                metadata.get("mime_type") not in {FOLDER,"application/vnd.google-apps.shortcut"} and
-                metadata.get("trashed") is not True and _row_name(metadata)==filename and
+                binary_mime(metadata.get("mime_type")) and metadata["mime_type"]==expected_mime_type and
+                active_file_metadata(metadata) and _row_name(metadata)==filename and
                 metadata.get("sha256_checksum")==sha256 and size_int(metadata.get("size"))==size)
     except (StorageError,AttributeError,TypeError,KeyError):
         return False
 
 def plan_upload(registry,project_id,category,filename,sha256,size,folder_meta,matches,*,complete,write_authorized,outcome_unknown=False,
-                root_meta=None,projects_meta=None,workspace_meta=None):
+                root_meta=None,projects_meta=None,workspace_meta=None,expected_mime_type=None):
     r=route(registry,project_id,category)
     file_name(filename);digest(sha256);size=size_int(size)
     def plan(action,reason,**extra):
@@ -194,6 +207,8 @@ def plan_upload(registry,project_id,category,filename,sha256,size,folder_meta,ma
                     folder_id=r["folder_id"],**extra)
     need(type(complete) is bool and type(write_authorized) is bool and
          type(outcome_unknown) is bool,"invalid evidence flags")
+    if not binary_mime(expected_mime_type):
+        return plan("hold","intended binary MIME type not verified")
     if not verify_route(registry,project_id,category,folder_meta,root_meta=root_meta,
                         projects_meta=projects_meta,workspace_meta=workspace_meta):
         return plan("hold","folder/whole workspace identity, parent or owner-only privacy not verified")
@@ -204,7 +219,7 @@ def plan_upload(registry,project_id,category,filename,sha256,size,folder_meta,ma
     if len(matches)==1:
         m=matches[0]
         if verify_uploaded(registry,project_id,category,filename,sha256,size,m,
-                           folder_meta=folder_meta,root_meta=root_meta,projects_meta=projects_meta,workspace_meta=workspace_meta):
+                           folder_meta=folder_meta,root_meta=root_meta,projects_meta=projects_meta,workspace_meta=workspace_meta,expected_mime_type=expected_mime_type):
             return plan("reuse","same exact private file and checksum; no new write",file_id=m["id"])
         return plan("hold","existing result wrong scope, unknown checksum, or different content")
     if outcome_unknown:

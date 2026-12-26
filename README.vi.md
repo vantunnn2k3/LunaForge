@@ -6,7 +6,7 @@
 
 ## Dành cho người mới
 
-1. Tải ZIP và SHA-256 ở trang Releases. Kiểm tra SHA bằng PowerShell: `Get-FileHash .\LunaForge_v0.2.1.zip -Algorithm SHA256`. Giải nén vào thư mục xem xét; không chạy nếu checksum khác.
+1. Tải ZIP và SHA-256 ở trang Releases. Kiểm tra SHA bằng PowerShell: `Get-FileHash .\LunaForge_v0.3.0.zip -Algorithm SHA256`. Giải nén vào thư mục xem xét; không chạy nếu checksum khác.
 2. Mở terminal tại thư mục đã giải nén. Dùng Python 3.10+ (chỉ dùng thư viện chuẩn, không cần tài khoản/API):
    ```sh
    python -B lunaforge/scripts/lunaforge.py selftest
@@ -29,7 +29,7 @@ Không có Python? Bạn vẫn có thể áp dụng phương pháp bằng chat, 
 
 [Kiến trúc và CLI](README.md#for-builders) · [Hướng dẫn setup](lunaforge/references/setup.md) · [Thay đổi phiên bản](RELEASE_NOTES.md).
 
-**Kết quả kiểm thử:** 325/325 bài test mô phỏng local đạt, 35 tệp manifest khớp. Demo xác minh việc tránh trùng phạm vi, chặn provider chưa rõ quyền và không gọi API.
+**Kết quả kiểm thử:** 541/541 bài test mô phỏng local đạt, 52 tệp manifest khớp. Demo xác minh việc tránh trùng phạm vi, chặn provider chưa rõ quyền và không gọi API.
 
 **Giới hạn:** công cụ lập kế hoạch local, không có dịch vụ chạy nền, khóa phân tán, API dispatch tự động, dữ liệu tài khoản, đo token thật hoặc bảo đảm giảm token. Công việc thật cần quyền và môi trường của bạn. Kết quả mô phỏng không thay thế bằng chứng runtime.
 

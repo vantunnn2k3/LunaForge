@@ -3,7 +3,7 @@ import copy
 import unittest
 
 import tasks
-from ops_v2 import schedule as raw_schedule,write_gate,route_worker,compare_experiment,contract_digest,OpsError,research_surplus
+from ops_v2 import schedule as raw_schedule,write_gate,route_worker,compare_experiment,contract_digest,quality_binding,OpsError,research_surplus
 
 P="fixture"
 NOW="2026-12-26T00:10:00+07:00"
@@ -132,12 +132,15 @@ class WriteGateTests(unittest.TestCase):
     def setUp(self):
         self.b=tasks.claim(board(),"a","owner","session","ticket",1,now=NOW)
         self.args=dict(project_id=P,scope_verified=True,write_authorized=True,expected_source=REF,observed_source=REF,
-                   owner="owner",session="session",ticket="ticket",expected_rev=2,quality=quality())
+                   owner="owner",session="session",ticket="ticket",expected_rev=2,quality=quality(),expected_artifact_sha256=HASH)
     def gate(self,p=None,**kw):
         p=p or packet("a")
         try: digest=contract_digest(p,P,self.b["items"]["a"])
         except ValueError: digest="invalid"
-        return write_gate(self.b,reg(),reqs(),p,**(dict(self.args,reviewed_contract=digest)|kw))
+        q=copy.deepcopy(kw.pop("quality",self.args["quality"]))
+        try:q["binding"]=quality_binding(p,P,self.b["items"]["a"],reqs(),REF,HASH)
+        except ValueError:pass
+        return write_gate(self.b,reg(),reqs(),p,**(dict(self.args,reviewed_contract=digest,quality=q)|kw))
     def test_scoped_final_gate_plan_not_write(self):
         before=copy.deepcopy(self.b)
         self.assertEqual(self.gate()["decision"],"PLAN_ONLY")
@@ -157,7 +160,8 @@ class WriteGateTests(unittest.TestCase):
         original=packet("a",risk="high",requirement_ids=["req"])
         digest=contract_digest(original,P,self.b["items"]["a"])
         r=reqs(("req",requirement()))
-        args=dict(self.args,reviewed_contract=digest)
+        q=quality(binding=quality_binding(original,P,self.b["items"]["a"],r,REF,HASH))
+        args=dict(self.args,reviewed_contract=digest,quality=q)
         self.assertEqual(write_gate(self.b,reg(),r,original,**args)["decision"],"PLAN_ONLY")
         for changed in (dict(original,risk="low"),dict(original,requirement_ids=[]),
                         dict(original,acceptance=["different"]),dict(original,extra={"password":"synthetic"})):
@@ -166,19 +170,40 @@ class WriteGateTests(unittest.TestCase):
         check=quality()["checks"][0]
         for q in (quality(checks=[check,check]),quality(checks=[dict(check,status="FAIL")]),quality(checks=[dict(check,evidence="")])):
             self.assertEqual(self.gate(quality=q)["decision"],"HOLD")
+    def test_stale_requirement_evidence_and_artifact_hold(self):
+        import work_gate
+        p=packet("a",requirement_ids=["req"])
+        r=reqs(("req",requirement()),("unrelated",requirement()))
+        item=self.b["items"]["a"]
+        q=quality(binding=quality_binding(p,P,item,r,REF,HASH))
+        args=dict(self.args,reviewed_contract=contract_digest(p,P,item),quality=q)
+        self.assertEqual(write_gate(self.b,reg(),r,p,**args)["decision"],"PLAN_ONLY")
+        # unrelated change does not invalidate scoped receipt
+        other=work_gate.change_requirement(r,"unrelated",99,1,reason="test",source="owner",now=NOW)
+        self.assertEqual(write_gate(self.b,reg(),other,p,**args)["decision"],"PLAN_ONLY")
+        r2=work_gate.change_requirement(r,"req",2,1,reason="test",source="owner",now=NOW)
+        r3=work_gate.confirm_requirement(r2,"req",2,"owner",2,now=NOW)
+        self.assertEqual(write_gate(self.b,reg(),r3,p,**args)["decision"],"HOLD")
+        self.assertEqual(write_gate(self.b,reg(),r,p,**dict(args,expected_artifact_sha256="c"*64))["decision"],"HOLD")
+        self.assertEqual(write_gate(self.b,reg(),r,p,**dict(args,quality=quality()))["decision"],"HOLD")
+        self.assertEqual(write_gate(self.b,reg(),r,p,**dict(args,expected_source="c"*40,observed_source="c"*40))["decision"],"HOLD")
+        fresh=dict(args,quality=quality(binding=quality_binding(p,P,item,r3,REF,HASH)))
+        self.assertEqual(write_gate(self.b,reg(),r3,p,**fresh)["decision"],"PLAN_ONLY")
     def test_drive_composes_existing_guard(self):
         b=tasks.claim(board(("a",item("a","drive/fixture/builds"))),"a","owner","session","ticket",1,now=NOW)
         p=packet("a","drive/fixture/builds")
         self.args["reviewed_contract"]=contract_digest(p,P,b["items"]["a"])
+        self.args["quality"]=quality(binding=quality_binding(p,P,b["items"]["a"],reqs(),REF,HASH))
         def f(fid,parent):
-            return {"id":fid,"mime_type":"application/vnd.google-apps.folder","parent_ids":[parent],"shared":False,"permissions":[{"type":"user","role":"owner"}]}
-        d={"category":"builds","filename":"synthetic.txt","sha256":HASH,"size":7,
+            return {"id":fid,"mime_type":"application/vnd.google-apps.folder","parent_ids":[parent],"shared":False,"trashed":False,"permissions":[{"type":"user","role":"owner"}]}
+        d={"category":"builds","filename":"synthetic.txt","sha256":HASH,"size":7,"expected_mime_type":"text/plain",
            "folder_meta":f("builds-fixture","project-fixture"),"root_meta":f("project-fixture","projects-fixture"),
            "projects_meta":f("projects-fixture","workspace-fixture"),"workspace_meta":f("workspace-fixture","mydrive-fixture"),
            "matches":[],"complete":True}
         self.assertEqual(write_gate(b,reg(),reqs(),p,**self.args)["reason"],"drive_metadata_required")
         out=write_gate(b,reg(),reqs(),p,drive=d,**self.args)
         self.assertEqual(out["storage"]["action"],"create")
+        self.assertEqual(write_gate(b,reg(),reqs(),p,drive=dict(d,sha256="c"*64),**self.args)["decision"],"HOLD")
         self.assertEqual(write_gate(b,reg(),reqs(),p,drive=dict(d,outcome_unknown=True),**self.args)["decision"],"HOLD")
         self.assertEqual(write_gate(b,reg(),reqs(),p,drive=dict(d,folder_meta=f("builds-fixture","wrong")),**self.args)["decision"],"HOLD")
         self.assertEqual(write_gate(b,reg(),reqs(),p,drive=dict(d,project_id="other"),**self.args)["decision"],"HOLD")
@@ -200,7 +225,9 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(self.route([worker("codex","codex")])["decision"],"HOLD")
         p=packet("a",risk="high",requires_codex=True)
         self.assertEqual(self.route([worker("free","free"),worker("codex","codex")],p)["worker_id"],"codex")
-        for kw in ({"weekly_remaining_percent":15},{"weekly_remaining_percent":None},{"weekly_observed_at":OLD},{"weekly_reset_at":BEFORE}):
+        for remaining in (15,1,0.5):
+            self.assertEqual(self.route([worker("codex","codex",weekly_remaining_percent=remaining)],p)["decision"],"PROPOSE")
+        for kw in ({"weekly_remaining_percent":0},{"weekly_remaining_percent":None},{"weekly_observed_at":OLD},{"weekly_reset_at":BEFORE}):
             self.assertEqual(self.route([worker("codex","codex",**kw)],p)["decision"],"HOLD")
     def test_direct_identity_permission_and_cost(self):
         for id,kw in (("imposter",{}),("luna-local",{"data_authorized":False}),

@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from storage import StorageError, route, drive_query, plan_upload, verify_uploaded
+from storage import StorageError, route, drive_query, plan_upload as raw_plan_upload, verify_uploaded as raw_verify_uploaded
 
 ROOT_A = "projectAlphaRootFolder_001"
 ROOT_B = "projectBravoRootFolder_002"
@@ -16,6 +16,13 @@ HASH = "a" * 64
 OTHER_HASH = "b" * 64
 SIZE = 128
 OWNER = [{"type": "user", "role": "owner"}]
+MIME = "text/markdown"
+def plan_upload(*args,**kw):
+    return raw_plan_upload(*args,**({"expected_mime_type":MIME}|kw))
+
+def verify_uploaded(*args,**kw):
+    return raw_verify_uploaded(*args,**({"expected_mime_type":MIME}|kw))
+
 
 
 def registry():
@@ -39,7 +46,7 @@ def registry():
 def folder(folder_id=DOC_A, root_id=ROOT_A, **changes):
     value = {
         "id": folder_id, "mime_type": "application/vnd.google-apps.folder",
-        "parent_ids": [root_id], "shared": False,
+        "parent_ids": [root_id], "shared": False, "trashed": False,
         "permissions": copy.deepcopy(OWNER),
     }
     value.update(changes)
@@ -49,7 +56,7 @@ def folder(folder_id=DOC_A, root_id=ROOT_A, **changes):
 def record(folder_id=DOC_A, **changes):
     value = {
         "id": FAKE_FILE, "name": NAME, "parent_ids": [folder_id],
-        "shared": False, "permissions": copy.deepcopy(OWNER),
+        "shared": False, "permissions": copy.deepcopy(OWNER), "trashed": False, "mime_type": MIME,
         "sha256_checksum": HASH, "size": SIZE,
     }
     value.update(changes)
@@ -58,13 +65,13 @@ def record(folder_id=DOC_A, **changes):
 
 def plan(reg=None, *, project="alpha", category="docs", name=NAME, digest=HASH,
          size=SIZE, folder_meta=None, matches=None, complete=True,
-         write_authorized=True, outcome_unknown=False):
+         write_authorized=True, outcome_unknown=False, expected_mime_type=MIME):
     return plan_upload(
         registry() if reg is None else reg, project, category, name, digest, size,
         folder() if folder_meta is None else folder_meta,
         [] if matches is None else matches,
         complete=complete, write_authorized=write_authorized,
-        outcome_unknown=outcome_unknown,
+        outcome_unknown=outcome_unknown, expected_mime_type=expected_mime_type,
     )
 
 
@@ -186,6 +193,19 @@ class StorageContract(unittest.TestCase):
         self.assertEqual(out.get("file_id"), FAKE_FILE)
         self.assertEqual(row, snapshot)
 
+    def test_exact_mime_and_typed_nontrashed_required(self):
+        for patch in ({"trashed":"invalid"},{"trashed":0},{"trashed":None},{"trashed":True},
+                      {"mime_type":None},{"mime_type":""},{"mime_type":"bad"},
+                      {"mime_type":"application/pdf"},{"mime_type":"application/vnd.google-apps.document"}):
+            self.assert_hold(lambda:plan(matches=[record(**patch)]))
+        for key in ("trashed","mime_type"):
+            m=record();del m[key]
+            self.assert_hold(lambda:plan(matches=[m]))
+        self.assert_hold(lambda:plan(expected_mime_type=None))
+        self.assert_hold(lambda:plan(folder_meta=folder(trashed="invalid")))
+        fm=folder();del fm["trashed"]
+        self.assert_hold(lambda:plan(folder_meta=fm))
+        self.assertFalse(raw_verify_uploaded(registry(),"alpha","docs",NAME,HASH,SIZE,record()))
     def test_same_name_different_or_unknown_hash_or_size_hold(self):
         for patch in ({"sha256_checksum": OTHER_HASH},
                       {"sha256_checksum": None},
@@ -342,7 +362,7 @@ class WorkspaceEnvelopeRegression(unittest.TestCase):
             "projects":{"alpha":{"status":"active","root_folder_id":"root-alpha","root_parent_id":"all-projects",
                                  "folders":{"docs":"docs-alpha","backups":"root-alpha"},"visibility":"owner-only"}}}
         def f(id,parent):
-            return {"id":id,"mime_type":"application/vnd.google-apps.folder","parent_ids":[parent],"shared":False,
+            return {"id":id,"mime_type":"application/vnd.google-apps.folder","parent_ids":[parent],"shared":False,"trashed":False,
                     "permissions":[{"type":"user","role":"owner"}]}
         self.outer=f("outer-workspace","mydrive-root")
         self.projects=f("all-projects","outer-workspace")
@@ -370,9 +390,9 @@ class WorkspaceEnvelopeRegression(unittest.TestCase):
             with self.assertRaises(StorageError):route(bad,"alpha","docs")
     def test_receipt_requires_current_entire_chain(self):
         m={"id":"file-fixture","title":"fake.txt","parent_ids":["docs-alpha"],"shared":False,
-           "permissions":[{"type":"user","role":"owner"}],"sha256_checksum":"a"*64,"size":7,"mime_type":"text/plain"}
+           "permissions":[{"type":"user","role":"owner"}],"sha256_checksum":"a"*64,"size":7,"mime_type":"text/plain","trashed":False}
         self.assertIs(verify_uploaded(self.reg,"alpha","docs","fake.txt","a"*64,7,m),False)
-        self.assertIs(verify_uploaded(self.reg,"alpha","docs","fake.txt","a"*64,7,m,folder_meta=self.target,**self.kw),True)
+        self.assertIs(verify_uploaded(self.reg,"alpha","docs","fake.txt","a"*64,7,m,folder_meta=self.target,expected_mime_type="text/plain",**self.kw),True)
 
 if __name__ == "__main__":
     unittest.main()

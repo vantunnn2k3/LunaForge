@@ -1,3 +1,10 @@
+# LunaForge 0.3.0 — verified local workflow upgrade
+
+- Adds scoped peer job envelopes, outbox, room delivery guard, quota window normalization, weekly planning and independent quality binding. These are local planning/evidence helpers; actual external execution and distributed fencing remain unverified.
+- Rejects stale acceptance receipts, malformed file metadata and MIME mismatches, raw private failure messages and invalid reset display strings. Isolates observer state; bounds freshness and rejects implausibly old rollover evidence and unrepresentable local timestamps; known short-window reset gates the proposed stage without changing weekly ranking. No automatic rollover or quota spend.
+- Local Python standard-library release candidate: 541/541 synthetic tests and 52 manifest entries verified. All 12 targeted regression/positive controls passed after fixes; clean archive verification remains required before publication. No claims of live model dispatch, token savings or production readiness.
+- Code MIT, docs CC BY 4.0. Generic public-safe materials only; user projects and credentials are not included.
+
 # LunaForge 0.2.1 — public starter release
 
 - Added beginner and builder paths, Vietnamese README, explicit permission preflight and scoped approval workflow.
