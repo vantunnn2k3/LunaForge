@@ -5,7 +5,7 @@
 
 **One download. Five agent skills. An offline Python toolkit for planning, coordination, quota-aware routing and verification.**
 
-[**⬇ Download LunaForge v0.2.1**](https://github.com/nguyentuandz091-bot/LunaForge/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
+[**⬇ Download LunaForge v0.2.1**](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
 
 **Python 3.10+ · Standard library only · No API key required for local use · MIT code / CC BY 4.0 docs**
 
@@ -30,7 +30,7 @@ LunaForge gives your assistant a practical workflow and local tools to address t
 
 ### 1. Download and verify
 
-Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/nguyentuandz091-bot/LunaForge/releases/latest). Compare the checksum before extracting into a temporary review folder.
+Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaForge/releases/latest). Compare the checksum before extracting into a temporary review folder.
 
 - Windows PowerShell: `Get-FileHash .\LunaForge_v0.2.1.zip -Algorithm SHA256`
 - macOS: `shasum -a 256 LunaForge_v0.2.1.zip`

@@ -2,7 +2,7 @@
 
 **Một file tải xuống, năm skill và công cụ Python chạy offline.** Giúp bạn biến AI từ một trợ lý trả lời thành một người đồng đội có quy trình, kiểm chứng và khả năng tiếp tục công việc.
 
-[⬇ Tải bản phát hành ZIP](https://github.com/nguyentuandz091-bot/LunaForge/releases/latest) · [English README](README.md)
+[⬇ Tải bản phát hành ZIP](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [English README](README.md)
 
 ## Dành cho người mới
 
