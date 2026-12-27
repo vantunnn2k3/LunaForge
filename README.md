@@ -1,23 +1,25 @@
 <div align="center">
 
-# 🌙 LunaForge
+# 🌙 Luna’s Little Library
+
+*Formerly LunaForge. The repository has moved to its new name; existing releases, checksums, skill ID and CLI paths are unchanged.*
 ### Turn an AI assistant into a disciplined, evidence-driven teammate.
 
 **One download. Five agent skills. An offline Python toolkit for planning, coordination, quota-aware routing and verification.**
 
-[**⬇ Download LunaForge v0.3.0**](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
+[**⬇ Download LunaForge v0.3.0**](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
 
 **Python 3.10+ · Standard library only · No API key required for local use · MIT code / CC BY 4.0 docs**
 
 </div>
 
-## Why LunaForge?
+## Why Luna’s Little Library?
 
 AI agents are good at producing answers. Managing work across them is harder: duplicate tasks, lost context, unverified “done” reports, missing permissions, and wasteful model calls.
 
-LunaForge gives your assistant a practical workflow and local tools to address those problems. Start with one assistant; scale to a team when you actually need it.
+Luna’s Little Library gives your assistant a practical workflow and local tools to address those problems. Start with one assistant; scale to a team when you actually need it.
 
-| Without a workflow | With LunaForge |
+| Without a workflow | With Luna’s Little Library |
 |---|---|
 | Repeat the same task or collide on files | Stable task IDs, dependency and write-scope checks |
 | Discover missing permissions halfway through | Permission preflight; ask for necessary approvals early |
@@ -30,7 +32,7 @@ LunaForge gives your assistant a practical workflow and local tools to address t
 
 ### 1. Download and verify
 
-Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaForge/releases/latest). Compare the checksum before extracting into a temporary review folder.
+Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest). Compare the checksum before extracting into a temporary review folder.
 
 - Windows PowerShell: `Get-FileHash .\LunaForge_v0.3.0.zip -Algorithm SHA256`
 - macOS: `shasum -a 256 LunaForge_v0.3.0.zip`
@@ -74,7 +76,7 @@ flowchart LR
     F --> I[Failure: recover or report blocker]
 ```
 
-LunaForge **plans and verifies local metadata**, not external actions. The operator or assistant uses their authorized tools for real execution.
+Luna’s Little Library **plans and verifies local metadata**, not external actions. The operator or assistant uses their authorized tools for real execution.
 
 | Component | Purpose |
 |---|---|
