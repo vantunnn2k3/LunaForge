@@ -7,7 +7,7 @@
 
 **One download. Five agent skills. An offline Python toolkit for planning, coordination, quota-aware routing and verification.**
 
-[**⬇ Download LunaForge v0.3.0**](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
+[**⬇ Download v0.3.0**](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest) · [Quick start](#quick-start) · [For builders](#for-builders) · [Tiếng Việt](README.vi.md)
 
 **Python 3.10+ · Standard library only · No API key required for local use · MIT code / CC BY 4.0 docs**
 
@@ -34,15 +34,15 @@ Luna’s Little Library gives your assistant a practical workflow and local tool
 
 Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest). Compare the checksum before extracting into a temporary review folder.
 
-- Windows PowerShell: `Get-FileHash .\LunaForge_v0.3.0.zip -Algorithm SHA256`
-- macOS: `shasum -a 256 LunaForge_v0.3.0.zip`
-- Linux: `sha256sum LunaForge_v0.3.0.zip`
+- Windows PowerShell: `Get-FileHash .\<downloaded-release>.zip -Algorithm SHA256`
+- macOS: `shasum -a 256 <downloaded-release>.zip`
+- Linux: `sha256sum <downloaded-release>.zip`
 
 Stop if the digest differs. A checksum checks integrity, not the safety of all code.
 
 ### 2. See it work offline
 
-Open a terminal in the extracted `LunaForge` folder. Python 3.10+ is required for the CLI; use `python3` if your system uses that command.
+Open a terminal in the extracted release folder. Python 3.10+ is required for the CLI; use `python3` if your system uses that command.
 
 ```bash
 python -B lunaforge/scripts/lunaforge.py selftest
@@ -57,7 +57,7 @@ Copy only the verified `lunaforge/` skill folder into your client's supported sk
 
 Paste this prompt:
 
-> Use LunaForge for my project. Start by confirming my goal, scope and acceptance criteria. Check the permissions you will need and ask for missing decisions before automating. Reuse my existing board, plan independent tasks, verify the result and report what actually happened.
+> Use the downloaded workflow skill for my project. Start by confirming my goal, scope and acceptance criteria. Check the permissions you will need and ask for missing decisions before automating. Reuse my existing board, plan independent tasks, verify the result and report what actually happened.
 
 **Not a coder?** Follow the same workflow manually with your assistant. The CLI is optional; without it, mark CLI verification as not run.
 
