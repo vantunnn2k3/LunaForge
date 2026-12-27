@@ -1,8 +1,10 @@
-# 🌙 LunaForge — Bộ kỹ năng điều phối AI từ cơ bản đến nâng cao
+# 🌙 Luna’s Little Library — Bộ kỹ năng điều phối AI từ cơ bản đến nâng cao
+
+*Trước đây là LunaForge. Kho đã đổi tên; bản phát hành cũ, checksum, ID skill và đường dẫn CLI vẫn giữ nguyên.*
 
 **Một file tải xuống, năm skill và công cụ Python chạy offline.** Giúp bạn biến AI từ một trợ lý trả lời thành một người đồng đội có quy trình, kiểm chứng và khả năng tiếp tục công việc.
 
-[⬇ Tải bản phát hành ZIP](https://github.com/vantunnn2k3/LunaForge/releases/latest) · [English README](README.md)
+[⬇ Tải bản phát hành ZIP](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest) · [English README](README.md)
 
 ## Dành cho người mới
 
