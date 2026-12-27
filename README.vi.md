@@ -1,6 +1,5 @@
 # 🌙 Luna’s Little Library — Bộ kỹ năng điều phối AI từ cơ bản đến nâng cao
 
-*Trước đây là LunaForge. Kho đã đổi tên; bản phát hành cũ, checksum, ID skill và đường dẫn CLI vẫn giữ nguyên.*
 
 **Một file tải xuống, năm skill và công cụ Python chạy offline.** Giúp bạn biến AI từ một trợ lý trả lời thành một người đồng đội có quy trình, kiểm chứng và khả năng tiếp tục công việc.
 
@@ -8,7 +7,7 @@
 
 ## Dành cho người mới
 
-1. Tải ZIP và SHA-256 ở trang Releases. Kiểm tra SHA bằng PowerShell: `Get-FileHash .\LunaForge_v0.3.0.zip -Algorithm SHA256`. Giải nén vào thư mục xem xét; không chạy nếu checksum khác.
+1. Tải ZIP và SHA-256 ở trang Releases. Kiểm tra SHA bằng PowerShell: `Get-FileHash .\<file-zip-da-tai>.zip -Algorithm SHA256`. Giải nén vào thư mục xem xét; không chạy nếu checksum khác.
 2. Mở terminal tại thư mục đã giải nén. Dùng Python 3.10+ (chỉ dùng thư viện chuẩn, không cần tài khoản/API):
    ```sh
    python -B lunaforge/scripts/lunaforge.py selftest
@@ -16,7 +15,7 @@
    ```
 3. Sau khi kiểm tra, đưa thư mục `lunaforge/` vào thư mục skill do công cụ AI của bạn hỗ trợ hoặc cho AI đọc [SKILL.md](lunaforge/SKILL.md) và hướng dẫn liên quan. Không ghi đè bản đang dùng nếu chưa sao lưu. Gửi câu sau:
 
-> Dùng LunaForge cho dự án của tôi. Xác định mục tiêu, phạm vi, tiêu chí nghiệm thu, kiểm tra quyền cần dùng và gom các quyền còn thiếu để tôi duyệt trước. Chia việc độc lập, kiểm chứng kết quả và báo cáo trung thực.
+> Dùng skill workflow đã tải cho dự án của tôi. Xác định mục tiêu, phạm vi, tiêu chí nghiệm thu, kiểm tra quyền cần dùng và gom các quyền còn thiếu để tôi duyệt trước. Chia việc độc lập, kiểm chứng kết quả và báo cáo trung thực.
 
 Không có Python? Bạn vẫn có thể áp dụng phương pháp bằng chat, nhưng không được nói đã chạy kiểm thử CLI.
 
