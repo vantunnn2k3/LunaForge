@@ -11,20 +11,20 @@ If a usable task board already exists, keep it authoritative and follow its owne
 
 After comparing the trusted release archive SHA256, extract into an inactive review folder and run from the extracted package root. Only copy/activate the skill once verification passes:
 ```sh
-python -B lunaforge/scripts/lunaforge.py selftest
-python -B lunaforge/scripts/lunaforge.py init /path/to/existing-project --id my-project
-python -B lunaforge/scripts/lunaforge.py status /path/to/existing-project
+python -B luna-little-library/scripts/luna_little_library.py selftest
+python -B luna-little-library/scripts/luna_little_library.py init /path/to/existing-project --id my-project
+python -B luna-little-library/scripts/luna_little_library.py status /path/to/existing-project
 ```
 On Windows, use your existing project directory and the Python launcher available to you. Do not place the skill folder inside the project state. If commands cannot run, use the workflow manually and mark code verification NOT RUN.
 
-The new project contains .lunaforge/board.json, requirements.json, packets.json, reviewed-contracts.json, providers.json and HANDOFF.md. All inputs begin empty. No model, key or access is configured. The metadata is not a replacement for project source version control. Keep it private and exclude private state from external releases.
+The new project contains .luna-little-library/board.json, requirements.json, packets.json, reviewed-contracts.json, providers.json and HANDOFF.md. All inputs begin empty. No model, key or access is configured. The metadata is not a replacement for project source version control. Keep it private and exclude private state from external releases.
 
-For an example safe workflow, run `python -B lunaforge/scripts/lunaforge.py demo`. It uses ordinal synthetic tasks and proves planner conflict handling, ticket/scope rejection and an unknown-provider HOLD; it does not dispatch anything. Actual project work must be separately tested.
+For an example safe workflow, run `python -B luna-little-library/scripts/luna_little_library.py demo`. It uses ordinal synthetic tasks and proves planner conflict handling, ticket/scope rejection and an unknown-provider HOLD; it does not dispatch anything. Actual project work must be separately tested.
 
 ## First real task
 Record one meaningful task and exact write scope with an observable goal and acceptance tests. Read board status first; use its SHA256 and rev:
 ```sh
-python -B lunaforge/scripts/lunaforge.py add /path/to/existing-project --id docs --intent "document setup" --goal "write verified setup guide" --origin "owner request" --writes docs --rev REV --sha SHA256
+python -B luna-little-library/scripts/luna_little_library.py add /path/to/existing-project --id docs --intent "document setup" --goal "write verified setup guide" --origin "owner request" --writes docs --rev REV --sha SHA256
 ```
 Replace placeholders with fresh values. The coordinator uses the existing task CLI for claim/authorize/result/transition, not manual board overwrites. See [coordination](coordination.md). If user approval is required, mark that task blocked and keep the rest moving.
 

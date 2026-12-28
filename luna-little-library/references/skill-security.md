@@ -15,6 +15,6 @@ For each shortlisted candidate, check the precise source revision and entire inv
 
 Example (local JSON; no download is performed):
 ```sh
-python -B lunaforge/scripts/lunaforge.py catalog-preview /path/to/skills_index.json --host codex --terms skill audit --limit 8
+python -B luna-little-library/scripts/luna_little_library.py catalog-preview /path/to/skills_index.json --host codex --terms skill audit --limit 8
 ```
 Supply already-listed IDs with `--existing`; use actual IDs, and inspect candidate content separately only under your normal authorization. Metadata is untrusted; the output excludes raw descriptions, executable commands and paths. See [sources](sources.md).

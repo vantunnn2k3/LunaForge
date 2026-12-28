@@ -178,10 +178,71 @@ class WeeklyTests(unittest.TestCase):
         for field,value in (("weekly",True),("weekly",float("inf")),("unit","tokens"),("pool_version",2),
              ("short",{}),("short",{"5h":False}),("estimated_at","2026-12-24T00:00:00+07:00"),("seconds",604800),("verified",False)):
             f=fixture();f["estimates"][("work","agent-2")][field]=value;self.assertFalse(pick(wp.plan(**f)))
+    def test_bool_binding_version_rejected(self):
+        f=fixture();change_short(f,1,25);f["pools"]["pool-agent-2"]["demand"]={"work":6};f["metadata_by_task"]["work"]["primary"]=True;f["bindings"]["agent-2"]["version"]=True
+        x=wp.plan(**f);self.assertFalse(pick(x));self.assertFalse(pick(x,"baseline"))
+    def test_bool_estimate_version_rejected(self):
+        f=fixture();change_short(f,1,25);f["pools"]["pool-agent-2"]["demand"]={"work":6};f["metadata_by_task"]["work"]["primary"]=True;f["estimates"][("work","agent-2")]["pool_version"]=True
+        x=wp.plan(**f);self.assertFalse(pick(x));self.assertFalse(pick(x,"baseline"))
     def test_unknown_reset_not_assumed(self):
         f=fixture();f["pools"]["pool-agent-2"]["reset_verified"]=False;self.assertFalse(pick(wp.plan(**f)))
         f=fixture();f["pools"]["pool-agent-2"]["short"]["5h"].update(reset_at=None,reset_verified=False)
         f["providers"][1]["quota_reset_at"]=None;self.assertEqual(pick(wp.plan(**f)),["agent-2"])
+    def test_cross_pool_inflight_never_proposed(self):
+        f=fixture();change_short(f,1,15);f['pools']['pool-agent-2']['inflight_tasks']=['work'];x=wp.plan(**f);self.assertEqual(pick(x),[]);self.assertEqual(x['held']['work']['task'],'cross_pool_inflight_reconcile')
+        f['pools']['pool-agent-2']['verified']=False;self.assertEqual(pick(wp.plan(**f)),[])
+    def test_malformed_cross_pool_commitments_hold_all_alternatives(self):
+        for field,value in (("inflight_tasks", {"work": True}), ("inflight_tasks","work"),
+                            ("inflight_tasks",None), ("inflight_tasks",[{}]),
+                            ("inflight_tasks",["work","work"]), ("demand",["work"]),
+                            ("demand",None), ("demand",{"":6})):
+            with self.subTest(field=field,value=value):
+                f=fixture();f["pools"]["pool-agent-1"][field]=value
+                out=wp.plan(**f)
+                self.assertEqual(pick(out),[]);self.assertEqual(pick(out,"baseline"),[])
+                self.assertEqual(out["held"]["work"]["task"],"cross_pool_commitment_unknown")
+                self.assertFalse(out["dispatch"])
+        for missing in ("inflight_tasks","demand"):
+            with self.subTest(missing=missing):
+                f=fixture();del f["pools"]["pool-agent-1"][missing]
+                out=wp.plan(**f);self.assertFalse(pick(out));self.assertFalse(pick(out,"baseline"))
+        f=fixture();f["pools"]["pool-agent-1"]["verified"]=False
+        self.assertEqual(pick(wp.plan(**f)),["agent-2"])
+    def test_cross_pool_task_ids_follow_canonical_board_grammar(self):
+        for bad in ("WORK","..","_","1bad","x"*81,"a_b","a.b","a b","aé","a\n"):
+            for field,value in (("inflight_tasks",[bad]),("demand",{bad:4})):
+                with self.subTest(bad=bad,field=field):
+                    f=fixture();f["pools"]["pool-agent-1"][field]=value
+                    out=wp.plan(**f)
+                    self.assertFalse(pick(out));self.assertFalse(pick(out,"baseline"))
+                    self.assertEqual(out["held"]["work"]["task"],"cross_pool_commitment_unknown")
+                    self.assertFalse(out["dispatch"])
+        # A well-formed commitment may belong to a different board or project.
+        for valid in ("a","a-","a0","x"*80,"other-project-task"):
+            for field,value in (("inflight_tasks",[valid]),("demand",{valid:4})):
+                with self.subTest(valid=valid,field=field):
+                    f=fixture();f["pools"]["pool-agent-1"][field]=value
+                    out=wp.plan(**f);self.assertEqual(pick(out),["agent-2"])
+    def test_commitment_identity_grammar_parity_exhaustive_ascii_pairs(self):
+        # Independent exhaustive small-domain comparison against the actual board
+        # validator; no handwritten copy of its regex and no foreign-board lookup.
+        vals=["","a"*79,"a"*80,"a"*81,"A"*80,"é","aé","a​","a‮"]
+        vals.extend(chr(i) for i in range(128))
+        vals.extend(chr(i)+chr(j) for i in range(128) for j in range(128))
+        for k in vals:
+            try:tasks.task_id(k);expected=True
+            except tasks.TaskError:expected=False
+            for inflight,demand in (([k],{}),([],{k:1})):
+                try:wp.commitment_keys({"inflight_tasks":inflight,"demand":demand});actual=True
+                except ValueError:actual=False
+                if actual!=expected:
+                    self.fail("canonical commitment grammar mismatch: %r, expected %r"%(k,expected))
+    def test_forecast_bound_other_pool_not_double_reserved(self):
+        f=fixture();change_short(f,1,15);f['pools']['pool-agent-2']['demand']={'work':6,'other':4};x=wp.plan(**f);self.assertEqual(pick(x),[]);self.assertEqual(x['held']['work']['agent-1'],'forecast_bound_other_pool')
+        f['metadata_by_task']['work']['primary']=True;x=wp.plan(**f);self.assertEqual(pick(x),['agent-2']);self.assertEqual(x['weekly']['pool_after']['pool-agent-2']['D'],'4')
+    def test_duplicate_or_invalid_forecast_requires_reconcile(self):
+        f=fixture();change_short(f,1,15);f['pools']['pool-agent-1']['demand']={'work':6};f['pools']['pool-agent-2']['demand']={'work':6};x=wp.plan(**f);self.assertEqual(pick(x),[]);self.assertEqual(x['held']['work']['task'],'cross_pool_forecast_reconcile')
+        del f['pools']['pool-agent-1']['demand']['work'];f['pools']['pool-agent-2']['verified']=False;self.assertEqual(pick(wp.plan(**f)),[])
     def test_demand_double_count_and_stale_pool(self):
         f=fixture();f["pools"]["pool-agent-2"]["inflight_tasks"].append("forecast");self.assertFalse(pick(wp.plan(**f)))
         f=fixture();f["pools"]["pool-agent-2"]["forecast_at"]="2026-12-24T00:00:00+07:00";self.assertFalse(pick(wp.plan(**f)))

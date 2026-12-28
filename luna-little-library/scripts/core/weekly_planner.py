@@ -68,6 +68,24 @@ def adapter(packet, providers, *, project_id, now):
         raise ValueError("adapter rank parity mismatch")
     return {"base":base,"eligible":eligible,"held":held,"requires_live_recheck":True}
 
+def commitment_keys(pool):
+    """Unknown commitment identities cannot be treated as an empty pool."""
+    if type(pool) is not dict:
+        raise ValueError("unknown commitment pool")
+    commitments=pool.get("inflight_tasks")
+    demand=pool.get("demand")
+    if type(commitments) is not list or len(commitments)>100 or type(demand) is not dict or len(demand)>100:
+        raise ValueError("ambiguous/doubled demand")
+    # Task IDs share the board's canonical grammar, including foreign task IDs.
+    # The looser pool/account/worker identifier grammar is not interchangeable.
+    for key in commitments:
+        tasks.task_id(key)
+    for key in demand:
+        tasks.task_id(key)
+    if len(set(commitments))!=len(commitments) or set(commitments)&set(demand):
+        raise ValueError("ambiguous/doubled demand")
+    return commitments,demand
+
 def pool_state(pool, now):
     """Single shared identity, version, forecast coverage, weekly W/I/D/E/S.
     D represented by distinct forecast task IDs, excluding I by construction.
@@ -85,12 +103,7 @@ def pool_state(pool, now):
     if pool.get("reset_verified") is not True or not observed<=now<reset or reset-now>timedelta(days=8):
         raise ValueError("weekly reset recheck")
     W,I,E=(number(pool[k]) for k in ("W","I","E"))
-    commitments=pool.get("inflight_tasks")
-    demand=pool.get("demand")
-    if (type(commitments) is not list or len(commitments)>100 or not all(identifier(k) for k in commitments)
-        or len(set(commitments))!=len(commitments) or type(demand) is not dict or len(demand)>100
-        or not all(identifier(k) for k in demand) or set(commitments)&set(demand)):
-        raise ValueError("ambiguous/doubled demand")
+    commitments,demand=commitment_keys(pool)
     D={k:number(v) for k,v in demand.items()}
     S=max(Decimal(0),W-I-sum(D.values())-E)
     useful=number(pool["forecast_useful_extra"])
@@ -127,7 +140,7 @@ def pool_state(pool, now):
 
 def bind(w,b,p,now):
     if (type(b) is not dict or b.get("verified") is not True or b.get("account")!=p["account"]
-        or b.get("identity")!=p["identity"] or b.get("version")!=p["version"]
+        or b.get("identity")!=p["identity"] or type(b.get("version")) is not int or b.get("version")!=p["version"]
         or not ops_v2.text(b.get("source")) or w["mode"]!="codex"):
         raise ValueError("unverified binding")
     fresh(b["observed_at"],now)
@@ -158,7 +171,7 @@ def metadata(m,now):
 def estimate(c,p,now,deadline):
     if (type(c) is not dict or c.get("verified") is not True or c.get("kind")!="estimated"
         or c.get("unit")!="percent" or not ops_v2.text(c.get("source"))
-        or c.get("pool_version")!=p["version"] or c.get("pool_identity")!=p["identity"]):
+        or type(c.get("pool_version")) is not int or c.get("pool_version")!=p["version"] or c.get("pool_identity")!=p["identity"]):
         raise ValueError("unverified estimate")
     fresh(c["estimated_at"],now)
     weekly=number(c["weekly"],0.000001)
@@ -228,8 +241,14 @@ def plan(board,requirements,packets,providers,*,project_id,now,reviewed_contract
     if len(pools)>32 or len(bindings)>32:raise ValueError("unbounded pool registry")
     # Do not count the same identity under aliases or one account under
     # multiple weekly pools. Aliases may bind the same verified pool.
-    valid={};pool_errors={};identities={};accounts={}
+    valid={};pool_errors={};identities={};accounts={};commitments_by_pool={};commitments_unknown=False
     for k,v in pools.items():
+        # Commitment identities are a cross-pool constraint even if quota,
+        # forecast amounts or other evidence in that pool is stale.
+        try:
+            commitments_by_pool[k]=commitment_keys(v)
+        except ValueError:
+            commitments_unknown=True
         try:
             if not identifier(k):raise ValueError("invalid pool id")
             p=pool_state(v,at);valid[k]=p
@@ -256,10 +275,25 @@ def plan(board,requirements,packets,providers,*,project_id,now,reviewed_contract
         try:m=metadata_by_task[k];mk=metadata(m,at)
         except (ValueError,TypeError,KeyError,OverflowError):held[k]["task"]="metadata_unknown_or_not_useful";continue
         if m["primary"]:primary_waiting.add(k)
+        # A logical task already committed in ANY pool must not be proposed in
+        # another. An unusable pool with explicit relevant commitments is an
+        # unresolved claim, not proof that the work is free to reassign.
+        if commitments_unknown:
+            held[k]["task"]="cross_pool_commitment_unknown";continue
+        inflight_pools={pid for pid,(inflight,_) in commitments_by_pool.items() if k in inflight}
+        if inflight_pools:
+            held[k]["task"]="cross_pool_inflight_reconcile";continue
+        forecast_pools={pid for pid,(_,demand) in commitments_by_pool.items() if k in demand}
+        if len(forecast_pools)>1 or any(pid not in valid for pid in forecast_pools):
+            held[k]["task"]="cross_pool_forecast_reconcile";continue
         for rank_key,wid in ar["eligible"]:
             w=workers[wid];b=bindings.get(wid)
             try:
                 pid=b["pool_id"];p=valid[pid];bind(w,b,p,at)
+                # A forecast assigned to another pool may move only through a
+                # separately verified coordinator transition, not virtual planning.
+                if forecast_pools and pid not in forecast_pools:
+                    held[k][wid]="forecast_bound_other_pool";continue
                 cost=estimates[(k,wid)];weekly,short=estimate(cost,p,at,mk[2])
                 reason=can_reserve(p,k,m["primary"],weekly,short,cost["seconds"])
                 if reason:held[k][wid]=reason;continue

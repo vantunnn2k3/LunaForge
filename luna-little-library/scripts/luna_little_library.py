@@ -1,4 +1,4 @@
-"""LunaForge starter CLI: local files and deterministic planning only."""
+"""Luna’s Little Library starter CLI: local files and deterministic planning only."""
 from __future__ import annotations
 import argparse, copy, datetime as dt, hashlib, json, os, sys, unittest
 from pathlib import Path
@@ -41,7 +41,7 @@ def read_json(path, limit=2*1024*1024):
 
 def verify():
     m = read_json(ROOT / "MANIFEST.json")
-    if m.get("name") != "lunaforge" or not isinstance(m.get("files"), dict):
+    if m.get("name") != "luna-little-library" or not isinstance(m.get("files"), dict):
         die("Invalid manifest")
     actual = set()
     for p in ROOT.rglob("*"):
@@ -62,8 +62,13 @@ def state(project):
     p = Path(project).absolute()
     if not p.is_dir() or p.resolve()!=p:
         die("Use an existing project directory with no symlink")
-    folder = p / ".lunaforge"
-    if not folder.is_dir() or folder.is_symlink():
+    current, legacy = p / ".luna-little-library", p / ".lunaforge"
+    if current.is_symlink() or legacy.is_symlink():
+        die("Project metadata link refused")
+    if current.exists() and legacy.exists():
+        die("Two project metadata folders; reconcile manually")
+    folder = current if current.exists() else legacy
+    if not folder.is_dir():
         die("Initialize this project first")
     return folder
 
@@ -72,7 +77,10 @@ def init(project, pid):
     p = Path(project).absolute()
     if not p.is_dir() or p.resolve()!=p:
         die("Use an existing project directory with no symlink")
-    folder=p/".lunaforge"
+    folder=p/".luna-little-library"
+    legacy=p/".lunaforge"
+    if legacy.exists() or legacy.is_symlink():
+        die("Existing previous-version metadata; use it rather than initialize a second board")
     # The directory is created only by explicit invocation. Never merge into
     # an existing state. If interrupted, leave partial state for inspection.
     folder.mkdir(mode=0o700, exist_ok=False)
@@ -118,7 +126,17 @@ def contracts(project):
     f=state(project); b,_=tasks.read_board(f/"board.json")
     r=read_json(f/"requirements.json");work_gate.validate_record(r)
     ps=read_json(f/"packets.json")
-    return {p["task_id"]:ops_v2.contract_digest(p,r["project_id"],b["items"][p["task_id"]]) for p in ps}
+    if type(ps) is not list or len(ps)>len(b["items"]):
+        die("Invalid packets")
+    hashes={}
+    for p in ps:
+        if type(p) is not dict or type(p.get("task_id")) is not str or p["task_id"] not in b["items"]:
+            die("Unknown packet task")
+        k=p["task_id"]
+        if k in hashes:
+            die("Duplicate packet")
+        hashes[k]=ops_v2.contract_digest(p,r["project_id"],b["items"][k])
+    return hashes
 
 def plan(project,workers):
     f=state(project);b,_=tasks.read_board(f/"board.json")

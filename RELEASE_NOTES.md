@@ -1,3 +1,13 @@
+# Luna’s Little Library 0.3.1 — maintenance update
+
+- Fixes two cross-pool weekly planner errors: do not propose a task already in flight elsewhere; keep a forecast bound to its verified pool and reconcile conflicts.
+- Adds three targeted regression tests, with the existing local test suite retained.
+- Clarifies scoped memory receipts and proactive evidence-driven workflow improvements; no background monitoring or dispatch is enabled.
+- Reject malformed binding and estimate version metadata (including boolean values); retain fail-closed planning.
+- Hold both planner alternatives when any pool's commitment identities are structurally ambiguous; retain verified unrelated quota-only failures and explicit relevant commitment checks. The contracts CLI now refuses non-list, unknown and duplicate packet records. Commitment task IDs now share the board validator exactly, including well-formed foreign IDs; pool and worker identifiers retain their existing rules.
+- Use the current CLI on projects initialized with the new metadata directory; v0.3.0 does not recognize it, and its init could create a second legacy board. Reconcile any conflict manually.
+- Local suite: 552/552 synthetic tests, 52/52 manifest entries. These are not live dispatch or token-savings evidence.
+
 # Luna’s Little Library 0.3.0 — verified local workflow upgrade
 
 - Adds scoped peer job envelopes, outbox, room delivery guard, quota window normalization, weekly planning and independent quality binding. These are local planning/evidence helpers; actual external execution and distributed fencing remain unverified.

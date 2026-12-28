@@ -70,12 +70,12 @@ class EvaluationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"catalog.json"; key="gh"+"p_"+("a"*22)
             p.write_text("[{"+json.dumps(key)+":0,"+json.dumps(key)+":1}]")
-            o=subprocess.run([sys.executable,"-B",str(ROOT/"scripts/lunaforge.py"),"catalog-preview",str(p),"--host","codex","--terms","agent"],capture_output=True,text=True,timeout=10)
+            o=subprocess.run([sys.executable,"-B",str(ROOT/"scripts/luna_little_library.py"),"catalog-preview",str(p),"--host","codex","--terms","agent"],capture_output=True,text=True,timeout=10)
             self.assertNotEqual(o.returncode,0);self.assertIn("Duplicate JSON key",o.stderr);self.assertNotIn(key,o.stderr)
     def test_cli_entry_points(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)
             for cmd,data,more in (('catalog-preview',[row()],['--host','codex','--terms','agent','evaluation']),('evaluation-report',[attempt()],[])):
                 f=p/'data.json';f.write_text(json.dumps(data))
-                o=subprocess.run([sys.executable,'-B',str(ROOT/'scripts/lunaforge.py'),cmd,str(f),*more],capture_output=True,text=True,timeout=10)
+                o=subprocess.run([sys.executable,'-B',str(ROOT/'scripts/luna_little_library.py'),cmd,str(f),*more],capture_output=True,text=True,timeout=10)
                 self.assertEqual(o.returncode,0,o.stderr);self.assertIn(json.loads(o.stdout)['status'],('PREVIEW_ONLY','REPORT_ONLY'))

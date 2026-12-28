@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .lunaforge/
+.luna-little-library/
 .env
 .env.*
 *.pem

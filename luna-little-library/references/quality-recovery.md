@@ -17,7 +17,7 @@ For a measured evaluation, freeze the comparison contract (model, input set, har
 The optional local `evaluation-report` command accepts a JSON array of rows with exactly these keys: `attempt_id`, `task_id`, `retry_index` (starting at 0), `contract_sha256` (64 lowercase hex), `outcome` (one of autonomous_success, assisted_success, failure, timeout, invalid), `duration_ms` and `tokens` (measured nonnegative number/integer respectively or null). It enforces unique attempts, contiguous retry indices and a common contract; it reports outcome-specific latency and coverage counts. It does not inspect evidence or certify readiness. Compare only equivalent frozen contracts. Keep eventual task delivery unavailable until the retry policy and terminal results are independently reconciled.
 
 ```sh
-python -B lunaforge/scripts/lunaforge.py evaluation-report /path/to/attempts.json
+python -B luna-little-library/scripts/luna_little_library.py evaluation-report /path/to/attempts.json
 ```
 
 When a recurring rule can be enforced with a type, lint check, test, or gate, implement that observable check rather than accumulating prose. Preserve public API docs, safety rationale, license notices, and essential external constraints; do not mass-delete comments. Before changing a gate, freeze a test fixture demonstrating the actual failure. See [sources](sources.md).
