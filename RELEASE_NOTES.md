@@ -1,18 +1,18 @@
-# LunaForge 0.3.0 — verified local workflow upgrade
+# Luna’s Little Library 0.3.0 — verified local workflow upgrade
 
 - Adds scoped peer job envelopes, outbox, room delivery guard, quota window normalization, weekly planning and independent quality binding. These are local planning/evidence helpers; actual external execution and distributed fencing remain unverified.
 - Rejects stale acceptance receipts, malformed file metadata and MIME mismatches, raw private failure messages and invalid reset display strings. Isolates observer state; bounds freshness and rejects implausibly old rollover evidence and unrepresentable local timestamps; known short-window reset gates the proposed stage without changing weekly ranking. No automatic rollover or quota spend.
 - Local Python standard-library release candidate: 541/541 synthetic tests and 52 manifest entries verified. All 12 targeted regression/positive controls passed after fixes; clean archive verification remains required before publication. No claims of live model dispatch, token savings or production readiness.
 - Code MIT, docs CC BY 4.0. Generic public-safe materials only; user projects and credentials are not included.
 
-# LunaForge 0.2.1 — public starter release
+# Luna’s Little Library 0.2.1 — public starter release
 
 - Added beginner and builder paths, Vietnamese README, explicit permission preflight and scoped approval workflow.
 - Retains the 0.2.0 code and local tests without modifying the runtime or quota policy. The default public-core weekly reserve is documented in coordination.md.
 - Code MIT; guides CC BY 4.0, with upstream attribution. No private project source, account or memory.
 - Local run on Python 3.12.16: 325/325 synthetic tests PASS; 35 manifest files verified. Demo selected two independent tasks and held dependency/conflict/unknown provider, rejected out-of-scope write, and made zero external requests. No claim of live multi-agent dispatch, token savings or production readiness.
 
-# LunaForge 0.2.0 — private release candidate
+# Luna’s Little Library 0.2.0 — private release candidate
 
 - Reuses all eight original reviewed core modules and the five skill entrypoints.
 - Added two offline, standard-library, read-only CLI tools: catalog-preview and evaluation-report. Discovery strictly produces candidates, never approval or installation. Attempt reporting distinguishes assistance, invalid cases and retry populations; incomplete or mixed evidence is not a readiness decision.
@@ -20,7 +20,7 @@
 - The preview was exercised on the 3,967-record catalogue metadata projection of the pinned AAS release; the raw catalogue is not bundled. Offline regression and fresh-copy checks are required before activation.
 - No automatic model dispatch, new account, paid API, sandbox change, public license grant, or background service. Existing project state and prior archive stay intact.
 
-# LunaForge 0.1.0 — private release candidate
+# Luna’s Little Library 0.1.0 — private release candidate
 
 - One portable entry skill, four specialist skill modules, five workflow reference guides and eight reviewed standard-library core modules (from Master v2.1.0).
 - New local beginner CLI: verify, demo, selftest, init, status, add, contracts, plan and route. The route is a proposal; external dispatch is not implemented.
