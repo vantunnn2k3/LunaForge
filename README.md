@@ -2,7 +2,6 @@
 
 # 🌙 Luna’s Little Library
 
-*Formerly LunaForge. The repository has moved to its new name; existing releases, checksums, skill ID and CLI paths are unchanged.*
 ### Turn an AI assistant into a disciplined, evidence-driven teammate.
 
 **One download. Five agent skills. An offline Python toolkit for planning, coordination, quota-aware routing and verification.**
@@ -34,9 +33,9 @@ Luna’s Little Library gives your assistant a practical workflow and local tool
 
 Download the versioned ZIP and SHA-256 checksum from [Releases](https://github.com/vantunnn2k3/LunaLittleLibrary/releases/latest). Compare the checksum before extracting into a temporary review folder.
 
-- Windows PowerShell: `Get-FileHash .\<downloaded-release>.zip -Algorithm SHA256`
-- macOS: `shasum -a 256 <downloaded-release>.zip`
-- Linux: `sha256sum <downloaded-release>.zip`
+- Windows PowerShell: `Get-FileHash .\LunaLittleLibrary_v0.3.0.zip -Algorithm SHA256`
+- macOS: `shasum -a 256 LunaLittleLibrary_v0.3.0.zip`
+- Linux: `sha256sum LunaLittleLibrary_v0.3.0.zip`
 
 Stop if the digest differs. A checksum checks integrity, not the safety of all code.
 
